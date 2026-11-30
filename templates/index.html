@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ex-3 Attendance-cum-Secrecy Memo Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR: Controls (Hidden during A4 Print) -->
+    <aside class="sidebar no-print">
+      <div class="brand-header">
+        <div class="brand-badge">Ex-3</div>
+        <div>
+          <h1>Attendance Memo Studio</h1>
+          <p>Upload Excel &rarr; Select Program &rarr; Print A4</p>
+        </div>
+      </div>
+
+      <!-- STEP 1: UPLOAD EXCEL -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step-pill">1</span>
+          <h2>Upload Excel / CSV Files</h2>
+          <button type="button" id="btnLoadSample" class="link-btn" title="Load sample multi-program Excel">Load Sample</button>
+        </div>
+
+        <div id="dropZone" class="dropzone" tabindex="0">
+          <input type="file" id="fileInput" multiple accept=".xlsx,.xlsm,.xls,.csv,.tsv" hidden />
+          <div class="dropzone-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <polyline points="9 15 12 12 15 15"></polyline>
+            </svg>
+          </div>
+          <div class="dropzone-text">
+            <strong>Click to choose Excel files</strong> or drag &amp; drop here
+          </div>
+          <div class="dropzone-sub">Supports multiple .xlsx, .xlsm, .csv, .tsv (all sheets auto-read)</div>
+        </div>
+
+        <div id="uploadStatus" class="status-banner hidden"></div>
+        <div id="fileList" class="file-chips"></div>
+
+        <div class="panel-actions-row hidden" id="fileToolsRow">
+          <button type="button" id="btnAddMore" class="btn-xs">+ Add More Files</button>
+          <button type="button" id="btnMappingModal" class="btn-xs">Column Mapping</button>
+          <button type="button" id="btnClearFiles" class="btn-xs danger">Clear All</button>
+        </div>
+      </section>
+
+      <!-- STEP 2: PROGRAM-WISE SELECTION -->
+      <section class="panel" id="programSection">
+        <div class="panel-head">
+          <span class="step-pill">2</span>
+          <h2>Select Program(s)</h2>
+          <span id="selectedBadge" class="count-pill">0 selected</span>
+        </div>
+
+        <div class="field-row">
+          <label for="groupByMode">Group Students By</label>
+          <select id="groupByMode">
+            <option value="auto" selected>Auto (ProgramCode + ProgramName)</option>
+            <option value="subject_program">Subject + Program (for multi-subject files)</option>
+            <option value="program_batch">Program + Batch</option>
+            <option value="program_sem_batch">Program + Sem + Batch</option>
+            <option value="section">Section (StudentSection)</option>
+            <option value="uid_code">UID Program Code (BPH, BCE, BBT...)</option>
+            <option value="subject">Subject / Course Name</option>
+            <option value="sheet">Excel Sheet / File</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="eligibilityFilter">Student Eligibility (STATUS / Suspension)</label>
+          <select id="eligibilityFilter">
+            <option value="clear_only" selected>Only Clear (Exclude Detained / Suspended)</option>
+            <option value="all">Include All Students (Clear + Detained)</option>
+            <option value="active_clear">Only Active &amp; Clear (Exclude Pending Dues too)</option>
+          </select>
+        </div>
+        <div id="eligibilitySummary" class="status-banner warn hidden"></div>
+
+        <div class="inline-checks">
+          <label class="chk"><input type="checkbox" id="chkDedupe" checked /> Deduplicate UIDs</label>
+          <label class="chk"><input type="checkbox" id="chkSortUid" checked /> Sort by UID</label>
+        </div>
+
+        <div class="program-toolbar">
+          <input type="search" id="programSearch" placeholder="Search program (e.g. CSE, MBA, 22BCS)..." />
+          <div class="mini-btns">
+            <button type="button" id="btnSelectAllProg" class="btn-xs">All</button>
+            <button type="button" id="btnDeselectAllProg" class="btn-xs">None</button>
+          </div>
+        </div>
+
+        <div id="programList" class="program-list">
+          <div class="empty-hint">Upload Excel file(s) above or click <strong>Load Sample</strong> to see programs here.</div>
+        </div>
+      </section>
+
+      <!-- STEP 3: MEMO DETAILS & PRINT OPTIONS -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step-pill">3</span>
+          <h2>Memo Header &amp; A4 Settings</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="inpFormCode">Form Code</label>
+            <input type="text" id="inpFormCode" value="Ex-3" />
+          </div>
+          <div class="field-row">
+            <label for="inpExamSession">Exam Session (M/E)</label>
+            <input type="text" id="inpExamSession" placeholder="e.g. M or E" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="inpMemoTitle">Memo Heading</label>
+          <input type="text" id="inpMemoTitle" value="Attendance-cum-Secrecy Memo (Open Elective) for Forwarding of Answer-Books" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="inpExamMonth">Examination</label>
+            <input type="text" id="inpExamMonth" placeholder="e.g. Nov-Dec" />
+          </div>
+          <div class="field-row">
+            <label for="inpExamYear">Year (20__)</label>
+            <input type="text" id="inpExamYear" placeholder="e.g. 26" maxlength="4" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="inpCentre">Centre / Block No.</label>
+            <input type="text" id="inpCentre" placeholder="e.g. B-3 (M)" />
+          </div>
+          <div class="field-row">
+            <label for="inpDate">Date of Exam</label>
+            <input type="text" id="inpDate" placeholder="e.g. 01-12-2026" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="inpSubCode">Subject Code</label>
+            <input type="text" id="inpSubCode" placeholder="Auto or enter code" />
+          </div>
+          <div class="field-row">
+            <label for="inpSubName">Subject Name</label>
+            <input type="text" id="inpSubName" placeholder="Auto or enter subject" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-row">
+            <label for="inpDefaultBatch">Fallback Batch</label>
+            <input type="text" id="inpDefaultBatch" placeholder="Auto" />
+          </div>
+          <div class="field-row">
+            <label for="inpDefaultSem">Fallback Sem.</label>
+            <input type="text" id="inpDefaultSem" placeholder="e.g. VI" />
+          </div>
+          <div class="field-row">
+            <label for="inpDefaultType">Default Type</label>
+            <input type="text" id="inpDefaultType" placeholder="e.g. Reg" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="selRowsPerPage">Rows / A4 Sheet</label>
+            <select id="selRowsPerPage">
+              <option value="15" selected>15 rows (Ex-3 Standard)</option>
+              <option value="20">20 rows (Compact)</option>
+              <option value="25">25 rows (Dense)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="selSnoMode">S.No Mode</label>
+            <select id="selSnoMode">
+              <option value="continuous" selected>Continuous (1..N)</option>
+              <option value="per_page">Reset 1..15 per Sheet</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="inpBatchFormat">Batch Display</label>
+          <select id="inpBatchFormat">
+            <option value="as_is" selected>As in Excel / UID Year (e.g. 2022)</option>
+            <option value="two_digit">2-Digit Year (e.g. 22)</option>
+          </select>
+        </div>
+
+        <div class="stack-checks">
+          <label class="chk"><input type="checkbox" id="chkPadRows" checked /> Pad last sheet to full rows (blank lines)</label>
+          <label class="chk"><input type="checkbox" id="chkIncludeName" /> Include Student Name column</label>
+          <label class="chk"><input type="checkbox" id="chkAutoCount" /> Show sheet student count in (a)</label>
+          <label class="chk"><input type="checkbox" id="chkPageLabel" checked /> Show Sheet/Page tag (Sheet 1 of N)</label>
+        </div>
+
+        <div class="logo-row">
+          <label class="btn-xs" for="logoInput">Custom Logo (optional)</label>
+          <input type="file" id="logoInput" accept="image/*" hidden />
+          <button type="button" id="btnResetLogo" class="btn-xs hidden">Reset Logo</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Top Bar + Live A4 Preview -->
+    <main class="preview-workspace">
+      <header class="topbar no-print">
+        <div class="topbar-stats">
+          <div class="stat-item">
+            <span class="stat-label">Programs Selected</span>
+            <strong id="statPrograms">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Students</span>
+            <strong id="statStudents">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">A4 Pages</span>
+            <strong id="statPages">0</strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="zoom-control">
+            <label for="zoomRange">Zoom</label>
+            <input type="range" id="zoomRange" min="55" max="110" value="82" />
+            <span id="zoomVal">82%</span>
+          </div>
+          <button type="button" id="btnPrintA4" class="btn-print" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Print A4 Sheets
+          </button>
+        </div>
+      </header>
+
+      <!-- Render Container for A4 Sheets -->
+      <div id="printCanvas" class="print-canvas">
+        <div class="empty-preview no-print">
+          <div class="empty-card">
+            <div class="empty-icon">📄</div>
+            <h3>Ready to Generate A4 Attendance Sheets</h3>
+            <p>
+              Upload one or more Excel / CSV files on the left, pick the program(s) you want to print, and click <strong>Print A4 Sheets</strong>.
+            </p>
+            <div class="empty-cta">
+              <button type="button" id="btnEmptyUpload" class="btn-primary">Choose Excel Files</button>
+              <button type="button" id="btnEmptySample" class="btn-secondary">Try with Sample Excel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Inspect & Edit Program Students / Course Label -->
+  <div id="programModal" class="modal-backdrop hidden no-print">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3 id="pmTitle">Program Details</h3>
+          <p id="pmSub">Customize header label or uncheck students for this program</p>
+        </div>
+        <button type="button" id="pmClose" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div class="field-row">
+            <label for="pmCourseLabel">Course / Branch / Sem. / Batch Header Line</label>
+            <input type="text" id="pmCourseLabel" />
+          </div>
+          <div class="grid-2">
+            <div class="field-row">
+              <label for="pmSubjectCode">Program Subject Code Override</label>
+              <input type="text" id="pmSubjectCode" placeholder="Optional override" />
+            </div>
+            <div class="field-row">
+              <label for="pmSubjectName">Program Subject Name Override</label>
+              <input type="text" id="pmSubjectName" placeholder="Optional override" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pm-table-bar">
+          <span id="pmCountInfo">0 active students</span>
+          <div class="mini-btns">
+            <button type="button" id="pmSelectAll" class="btn-xs">Include All</button>
+            <button type="button" id="pmDeselectAll" class="btn-xs">Exclude All</button>
+          </div>
+        </div>
+
+        <div class="pm-table-wrap">
+          <table class="pm-table">
+            <thead>
+              <tr>
+                <th style="width: 36px;">Use</th>
+                <th style="width: 38px;">#</th>
+                <th>UID</th>
+                <th>Name</th>
+                <th style="width: 90px;">STATUS</th>
+                <th style="width: 96px;">Dues / Susp.</th>
+                <th style="width: 66px;">Batch</th>
+                <th style="width: 56px;">Sem.</th>
+                <th style="width: 62px;">Type</th>
+                <th style="width: 62px;">Pkt.</th>
+              </tr>
+            </thead>
+            <tbody id="pmTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="pmDone" class="btn-primary">Apply &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Column Mapping Override -->
+  <div id="mappingModal" class="modal-backdrop hidden no-print">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Excel Column Mapping</h3>
+          <p>Auto-detected from your Excel headers. Adjust if any column needs remapping.</p>
+        </div>
+        <button type="button" id="mmClose" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="mappingModalBody"></div>
+      <div class="modal-foot">
+        <button type="button" id="mmApply" class="btn-primary">Save Mapping</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
