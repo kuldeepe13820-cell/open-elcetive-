@@ -8,6 +8,8 @@ from __future__ import annotations
 import io
 import os
 import socket
+import threading
+import webbrowser
 from typing import Any, Dict, List
 
 import openpyxl
@@ -169,6 +171,10 @@ def _find_open_port(preferred: int = 5065) -> int:
 
 
 if __name__ == "__main__":
+    host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", _find_open_port(5065)))
-    print(f"\n  Attendance-cum-Secrecy Memo Studio running at: http://127.0.0.1:{port}\n")
-    app.run(host="127.0.0.1", port=port, debug=False)
+    url = f"http://{host}:{port}"
+    print(f"\n  Attendance-cum-Secrecy Memo Studio running at: {url}\n")
+    if os.environ.get("OPEN_BROWSER") == "1":
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    app.run(host=host, port=port, debug=False)

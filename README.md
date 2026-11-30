@@ -1,6 +1,6 @@
 # Elective Attendance Memo Studio (Ex-3)
 
-A lightweight local web application for generating and printing **A4 Ex-3 Attendance-cum-Secrecy Memos** for Open Elective and university examinations directly from Excel/CSV student lists.
+A cross-platform local web application (**Windows, macOS, and Linux**) for generating and printing **A4 Ex-3 Attendance-cum-Secrecy Memos** for Open Elective and university examinations directly from Excel/CSV student lists.
 
 ## Features
 
@@ -18,20 +18,31 @@ A lightweight local web application for generating and printing **A4 Ex-3 Attend
   - Formatted for A4 portrait (`15` rows per sheet by default, with `20` and `25` row options).
   - Includes university header & logo (with custom logo upload support), copy distribution notes, 3-point instructions, exam metadata grid, signature columns, `(a)/(b)/(c)` summary lines, certification statement, and Invigilator / Centre Superintendent signatory blocks.
 
-## Quick Start
+## Run on Any System (Windows / macOS / Linux)
 
-### 1. Install Dependencies
+**Prerequisite:** Python 3.8+ installed.
+
+### One-Command Universal Run (Any OS)
+```bash
+git clone https://github.com/kuldeepe13820-cell/open-elcetive-.git
+cd open-elcetive-
+python run.py
+```
+*(Use `python3 run.py` on macOS/Linux if `python` is not mapped to Python 3.)*
+
+`run.py` automatically creates a local `.venv` (if `Flask` / `openpyxl` are not already installed), installs `requirements.txt`, starts the local server, and opens **http://127.0.0.1:5065** in your browser.
+
+### One-Click OS Launchers
+- **Windows**: Double-click `start_windows.bat`
+- **macOS**: Double-click `start_attendance_app.command`
+- **Linux**: Run `./start_linux.sh`
+
+### Manual Run (Optional)
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Run the Application
-```bash
 python3 app.py
 ```
-Or on macOS, double-click `start_attendance_app.command`.
-
-Then open **http://127.0.0.1:5065** in your browser.
+To start without auto-opening the browser: `python3 run.py --no-browser` (or set `PORT=8080` to use a custom port).
 
 ## Recommended Print Settings
 
